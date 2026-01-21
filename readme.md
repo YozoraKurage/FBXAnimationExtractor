@@ -1,0 +1,9 @@
+# FBX Animation Extractor
+HumanoidFBXからAnimationClipを半自動抽出するUnityエディタ拡張
+
+自分用
+
+## 機能
+- フォルダA内のHumanoid FBXファイルからAnimationClipをフォルダBに抽出
+- AnimationClipの名前はFBXファイル名。AとBで重複した場合はBのメタデータを保持しつつ上書き
+- 抽出後にAnimationClipのフレーム削除とフレーム全体の移動ができる
