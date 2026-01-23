@@ -308,6 +308,14 @@ public class FBXAnimationExtractorWindow : EditorWindow
         float frameRate = clip.frameRate;
         if (frameRate <= 0) frameRate = 30f;
 
+        // 削除されるフレームの最大値から時間オフセットを計算
+        float timeOffset = 0f;
+        if (matchingRule.shiftToZeroFrame && matchingRule.framesToDelete != null && matchingRule.framesToDelete.Count > 0)
+        {
+            int maxDeletedFrame = matchingRule.framesToDelete.Max();
+            timeOffset = (maxDeletedFrame + 1) / frameRate; // 最大削除フレーム+1フレーム分をオフセット
+        }
+
         // カーブを取得
         EditorCurveBinding[] curveBindings = AnimationUtility.GetCurveBindings(clip);
 
@@ -323,10 +331,10 @@ public class FBXAnimationExtractorWindow : EditorWindow
                 curve = DeleteFrames(curve, matchingRule.framesToDelete, frameRate);
             }
 
-            // 2. 0Fへのシフト処理
-            if (matchingRule.shiftToZeroFrame)
+            // 2. 全カーブ共通の時間オフセットを適用
+            if (matchingRule.shiftToZeroFrame && timeOffset > 0f)
             {
-                curve = ShiftToZeroFrame(curve);
+                curve = ShiftByTime(curve, timeOffset);
             }
 
             AnimationUtility.SetEditorCurve(clip, binding, curve);
@@ -367,29 +375,27 @@ public class FBXAnimationExtractorWindow : EditorWindow
             }
         }
 
+        // 新しいカーブを作成（接線計算は後で行う）
         AnimationCurve newCurve = new AnimationCurve(newKeys.ToArray());
         return newCurve;
     }
 
-    private AnimationCurve ShiftToZeroFrame(AnimationCurve curve)
+    private AnimationCurve ShiftByTime(AnimationCurve curve, float timeOffset)
     {
         if (curve.keys.Length == 0)
             return curve;
 
-        // 最初のキーの時間を取得
-        float firstKeyTime = curve.keys[0].time;
-
-        // すでに0Fから始まっている場合は何もしない
-        if (Mathf.Approximately(firstKeyTime, 0f))
-            return curve;
-
-        // 全てのキーをオフセット
-        Keyframe[] keys = curve.keys;
-        for (int i = 0; i < keys.Length; i++)
+        // 全てのキーから指定された時間をオフセット（Keyframeは構造体なので新しい配列を作成）
+        Keyframe[] oldKeys = curve.keys;
+        Keyframe[] newKeys = new Keyframe[oldKeys.Length];
+        
+        for (int i = 0; i < oldKeys.Length; i++)
         {
-            keys[i].time -= firstKeyTime;
+            Keyframe key = oldKeys[i];
+            key.time -= timeOffset;
+            newKeys[i] = key;
         }
 
-        return new AnimationCurve(keys);
+        return new AnimationCurve(newKeys);
     }
 }
